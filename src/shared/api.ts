@@ -43,6 +43,12 @@ export interface GenerateFailureBody {
 
 export type GenerateResultBody = GenerateSuccessBody | GenerateFailureBody;
 
+/** JSON body of a non-200 answer (400, 405, 413, 429). `code` is set on 429 only. */
+export interface GenerateErrorBody {
+  error: string;
+  code?: 'visitor-cap' | 'global-cap';
+}
+
 export type StreamLine =
   | { type: 'progress'; event: ProgressEvent }
   | { type: 'result'; result: GenerateResultBody }

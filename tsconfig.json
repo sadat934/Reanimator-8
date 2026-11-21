@@ -18,6 +18,7 @@
     "allowImportingTsExtensions": true
   },
   "include": [
+    "api",
     "src",
     "tests",
     "tools",

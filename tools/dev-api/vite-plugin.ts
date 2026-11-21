@@ -4,12 +4,14 @@
 import { createServer, loadEnv } from 'vite';
 import type { Plugin, ViteDevServer } from 'vite';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { handleNodeRequest } from './node-adapter.ts';
+import type { FetchHandler } from './node-adapter.ts';
 
-type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
+type Handler = FetchHandler;
 type Middleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => void;
 type HandlerModule = { createGenerateHandler(options: { env: Record<string, string | undefined> }): Handler };
 
-const HANDLER_MODULE = '/tools/dev-api/handler.ts';
+const HANDLER_MODULE = '/api/generate.ts';
 
 function fail(res: ServerResponse): void {
   if (res.headersSent) {
@@ -31,7 +33,7 @@ function middlewareFor(getServer: () => Promise<ViteDevServer>, env: Record<stri
   };
   return (req, res) => {
     load()
-      .then((h) => h(req, res))
+      .then((h) => handleNodeRequest(h, req, res))
       .catch(() => fail(res));
   };
 }
