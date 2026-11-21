@@ -1,0 +1,147 @@
+# hopper.8o - hop a frog across three lanes of traffic.
+# Mechanic: three cars at different speeds, XOR collision through VF, one point per crossing.
+# Controls: key 5 / 8 / 4 / 6 (keyboard W / S / Q / E) = hop up / down / left / right.
+# Any key restarts after a crash. Score counts crossings (0..9), and reaching 9 also ends the round.
+
+:alias fx    v0   # frog x
+:alias fy    v1   # frog y (28 = start, 6 = far side)
+:alias ax    v2   # car in lane A (speed 1)
+:alias bx    v3   # car in lane B (speed 2)
+:alias cx    v4   # car in lane C (speed 3)
+:alias score v5
+:alias hit   v6   # 1 when a car overlapped the frog
+:alias t     v7   # scratch
+:alias one   v8   # constant 1
+:alias sx    v9   # score x
+:alias sy    va   # score y
+
+: main
+  one := 1
+  loop
+    new-game
+    play
+    game-over
+  again
+
+: frog
+  0x90 0x60 0xF0 0x90
+: car
+  0x7E 0xFF 0xFF 0x66
+: mark
+  0x81 0x42 0x24 0x18 0x18 0x24 0x42 0x81
+
+# wait for 2 timer ticks (about 30 frames per second)
+: tick
+  t := 2
+  delay := t
+  loop
+    t := delay
+    while t != 0
+  again
+  return
+
+: draw-score
+  i := hex score
+  sprite sx sy 5
+  return
+
+: draw-frog
+  i := frog
+  sprite fx fy 4
+  return
+
+# lanes at rows 10, 16 and 22. hit collects VF after every car, which matters
+# only in the drawing pass (when erasing, VF is always 1).
+: draw-cars
+  i := car
+  t := 10
+  sprite ax t 4
+  hit |= vf
+  t := 16
+  sprite bx t 4
+  hit |= vf
+  t := 22
+  sprite cx t 4
+  hit |= vf
+  return
+
+: new-game
+  clear
+  score := 0
+  sx := 58
+  sy := 0
+  fx := 30
+  fy := 28
+  ax := 30
+  bx := 20
+  cx := 36
+  draw-score
+  draw-frog
+  draw-cars
+  return
+
+: move-frog
+  t := 4
+  if t key begin
+    if fx != 0 then fx -= one
+    if fx != 0 then fx -= one
+  end
+  t := 6
+  if t key begin
+    if fx != 60 then fx += 1
+    if fx != 60 then fx += 1
+  end
+  t := 5
+  if t key then fy -= one
+  t := 8
+  if t key then fy += 1
+  if fy == 29 then fy := 28
+  return
+
+# cars drive left and come back on the right. Each start and reset value is a multiple of
+# the lane speed, so the car lands exactly on x = 0.
+: move-cars
+  if ax == 0 then ax := 56
+  ax -= one
+  if bx == 0 then bx := 56
+  t := 2
+  bx -= t
+  if cx == 0 then cx := 54
+  t := 3
+  cx -= t
+  return
+
+# one round: returns when a car hits the frog or the score reaches 9
+: play
+  loop
+    # erase the old picture (drawing again removes it)
+    draw-frog
+    draw-cars
+    move-frog
+    move-cars
+    if fy == 6 begin
+      draw-score
+      score += 1
+      draw-score
+      fy := 28
+    end
+    hit := 0
+    draw-frog
+    draw-cars
+    if hit == 1 then return
+    if score == 9 then return
+    tick
+  again
+
+# shows the final score under a cross, then waits for any key
+: game-over
+  clear
+  i := mark
+  sx := 28
+  sy := 6
+  sprite sx sy 8
+  sx := 30
+  sy := 17
+  draw-score
+  t := key
+  return

@@ -1,0 +1,144 @@
+# squash.8o - a one-player squash court: the ball bounces off three walls, you guard the fourth.
+# Mechanic: wall bounces, paddle hit test by comparing coordinates, random bounce angle.
+# Controls: key 5 (keyboard W) = paddle up, key 8 (keyboard S) = paddle down. Any key restarts.
+# Score counts returns (0..9). Letting the ball past the paddle ends the round.
+
+:alias bx    v0   # ball x
+:alias by    v1   # ball y
+:alias dx    v2   # ball x direction: 0 = right, 1 = left
+:alias dy    v3   # ball y direction: 0 = down,  1 = up
+:alias px    v4   # paddle x (constant)
+:alias py    v5   # paddle y (top of a 12 pixel paddle)
+:alias score v6
+:alias t     v7   # scratch
+:alias one   v8   # constant 1
+:alias sx    v9   # score x
+:alias sy    va   # score y
+
+: main
+  one := 1
+  loop
+    new-game
+    play
+    game-over
+  again
+
+: ball
+  0xC0 0xC0
+: paddle
+  0xC0 0xC0 0xC0 0xC0 0xC0 0xC0 0xC0 0xC0 0xC0 0xC0 0xC0 0xC0
+: mark
+  0x81 0x42 0x24 0x18 0x18 0x24 0x42 0x81
+
+# wait for 2 timer ticks (about 30 frames per second)
+: tick
+  t := 2
+  delay := t
+  loop
+    t := delay
+    while t != 0
+  again
+  return
+
+: draw-score
+  i := hex score
+  sprite sx sy 5
+  return
+
+: draw-ball
+  i := ball
+  sprite bx by 2
+  return
+
+: draw-paddle
+  i := paddle
+  sprite px py 12
+  return
+
+: new-game
+  clear
+  score := 0
+  sx := 58
+  sy := 0
+  px := 2
+  py := 10
+  bx := 40
+  by := 10
+  dx := 1
+  dy := 0
+  draw-score
+  draw-ball
+  draw-paddle
+  return
+
+: move-paddle
+  t := 5
+  if t key begin
+    if py != 0 then py -= one
+    if py != 0 then py -= one
+  end
+  t := 8
+  if t key begin
+    if py != 20 then py += 1
+    if py != 20 then py += 1
+  end
+  return
+
+# the ball is level with the paddle: does it overlap the paddle rows?
+: check-paddle
+  # ball rows by..by+1, paddle rows py..py+11
+  t := by
+  t += 1
+  t -= py
+  if vf == 1 begin
+    t := py
+    t += 11
+    t -= by
+    if vf == 1 begin
+      dx := 0
+      dy := random 1
+      draw-score
+      if score != 9 then score += 1
+      draw-score
+    end
+  end
+  return
+
+: move-ball
+  if dx == 0 then bx += 1
+  if dx == 1 then bx -= one
+  if bx == 62 then dx := 1
+  if dy == 0 then by += 1
+  if dy == 1 then by -= one
+  if bx == 4 begin
+    if dx == 1 then check-paddle
+  end
+  if by == 30 then dy := 1
+  if by == 0 then dy := 0
+  return
+
+# one round: returns when the ball reaches the left edge
+: play
+  loop
+    draw-ball
+    draw-paddle
+    move-paddle
+    move-ball
+    draw-paddle
+    draw-ball
+    if bx == 0 then return
+    tick
+  again
+
+# shows the final score under a cross, then waits for any key
+: game-over
+  clear
+  i := mark
+  sx := 28
+  sy := 6
+  sprite sx sy 8
+  sx := 30
+  sy := 17
+  draw-score
+  t := key
+  return

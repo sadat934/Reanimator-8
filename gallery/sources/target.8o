@@ -1,0 +1,200 @@
+# target.8o - steer a crosshair onto a flashing target and fire before it moves away.
+# Mechanic: a cursor with 4 directions, a target that blinks, a timer per target, coordinate overlap test.
+# Controls: keys 5 / 8 / 4 / 6 (keyboard W / S / Q / E) = up / down / left / right,
+#           key 7 (keyboard A) = fire. Any key restarts after the round.
+# Top left digit = lives (3 at the start), top right digit = score. A hit only counts while
+# the target is lit. A target that is not hit in 2 seconds costs a life.
+# The round ends at 0 lives or 9 points.
+
+:alias cx    v0   # cursor x
+:alias cy    v1   # cursor y
+:alias tx    v2   # target x
+:alias ty    v3   # target y
+:alias score v4
+:alias lives v5
+:alias life  v6   # frames the current target has been on screen
+:alias shown v7   # 8 while the target is drawn, 0 while it is hidden
+:alias frame v8   # frame counter, bit 3 decides the blink
+:alias t     v9   # scratch
+:alias one   va   # constant 1
+:alias sx    vb   # score x
+:alias sy    vc   # score y
+:alias bit   vd   # constant 8, the blink bit of the frame counter
+
+: main
+  one := 1
+  bit := 8
+  loop
+    new-game
+    play
+    game-over
+  again
+
+: cursor
+  0x40 0xE0 0x40
+: target
+  0xFC 0xFC 0xFC 0xFC 0xFC 0xFC
+: mark
+  0x81 0x42 0x24 0x18 0x18 0x24 0x42 0x81
+
+# wait for 2 timer ticks (about 30 frames per second)
+: tick
+  t := 2
+  delay := t
+  loop
+    t := delay
+    while t != 0
+  again
+  return
+
+: draw-score
+  i := hex score
+  t := 0
+  sprite sx t 5
+  return
+
+: draw-lives
+  i := hex lives
+  t := 0
+  sprite t t 5
+  return
+
+: draw-cursor
+  i := cursor
+  sprite cx cy 3
+  return
+
+: draw-target
+  i := target
+  sprite tx ty 6
+  return
+
+# a new hidden target at a random place, with a fresh timer
+: spawn
+  tx := random 63
+  if tx > 56 then tx := 56
+  ty := random 15
+  ty += 8
+  life := 0
+  shown := 0
+  return
+
+: new-game
+  clear
+  score := 0
+  lives := 3
+  frame := 0
+  sx := 58
+  cx := 30
+  cy := 16
+  spawn
+  draw-score
+  draw-lives
+  draw-cursor
+  return
+
+: move-cursor
+  t := 4
+  if t key begin
+    if cx != 0 then cx -= one
+    if cx != 0 then cx -= one
+  end
+  t := 6
+  if t key begin
+    if cx != 60 then cx += 1
+    if cx != 60 then cx += 1
+  end
+  t := 5
+  if t key begin
+    if cy != 8 then cy -= one
+    if cy != 8 then cy -= one
+  end
+  t := 8
+  if t key begin
+    if cy != 28 then cy += 1
+    if cy != 28 then cy += 1
+  end
+  return
+
+# blink: the target is lit during 8 frames, dark during the next 8
+: flash
+  frame += 1
+  t := frame
+  t &= bit
+  if t != shown begin
+    draw-target
+    shown := t
+  end
+  return
+
+: hit-target
+  draw-target
+  draw-score
+  score += 1
+  draw-score
+  spawn
+  return
+
+# the target was not hit in time: erase it and lose a life
+: miss
+  if shown != 0 then draw-target
+  draw-lives
+  lives -= one
+  draw-lives
+  spawn
+  return
+
+# fire: the cursor (3x3) must overlap the lit target (6x6)
+: try-fire
+  if shown != 0 begin
+    t := cx
+    t += 2
+    t -= tx
+    if vf == 1 begin
+      t := tx
+      t += 5
+      t -= cx
+      if vf == 1 begin
+        t := cy
+        t += 2
+        t -= ty
+        if vf == 1 begin
+          t := ty
+          t += 5
+          t -= cy
+          if vf == 1 then hit-target
+        end
+      end
+    end
+  end
+  return
+
+# one round: returns at 0 lives or 9 points
+: play
+  loop
+    draw-cursor
+    move-cursor
+    draw-cursor
+    flash
+    t := 7
+    if t key then try-fire
+    life += 1
+    if life == 60 then miss
+    if lives == 0 then return
+    if score == 9 then return
+    tick
+  again
+
+# shows the final score under a cross, then waits for any key
+: game-over
+  clear
+  i := mark
+  sx := 28
+  sy := 6
+  sprite sx sy 8
+  sx := 30
+  sy := 17
+  i := hex score
+  sprite sx sy 5
+  t := key
+  return

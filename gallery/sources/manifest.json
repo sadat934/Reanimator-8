@@ -1,0 +1,23 @@
+{
+  "games": [
+    { "file": "bounce.8o", "title": "Bounce", "prompt": "a ball bounces around the screen and you steer a paddle to keep it in play", "provenance": "hand-written example" },
+    { "file": "catch.8o", "title": "Catch", "prompt": "blocks fall from the top and you move a basket to catch them", "provenance": "hand-written example" },
+    { "file": "etch.8o", "title": "Etch", "prompt": "a tiny drawing toy where you steer a blinking pen and leave marks", "provenance": "hand-written example" },
+    { "file": "runner.8o", "title": "Runner", "prompt": "jump over obstacles that scroll toward you", "provenance": "hand-written example" },
+    { "file": "dodge.8o", "title": "Dodge", "prompt": "slide left and right to dodge falling blocks", "provenance": "hand-written example" },
+    { "file": "squash.8o", "title": "Squash", "prompt": "a squash court where the ball bounces off three walls and you guard the fourth with a paddle", "provenance": "hand-written example" },
+    { "file": "target.8o", "title": "Target", "prompt": "steer a crosshair onto a flashing target and fire before it moves away", "provenance": "hand-written example" },
+    { "file": "chase.8o", "title": "Chase", "prompt": "grab the dots before the ghost that chases you grabs you", "provenance": "hand-written example" },
+    { "file": "hopper.8o", "title": "Hopper", "prompt": "hop a frog across three lanes of traffic", "provenance": "hand-written example" }
+  ],
+  "generate": [
+    "a ghost chases you through a haunted house",
+    "a spaceship dodges asteroids and the score goes up",
+    "a snake eats dots and grows longer",
+    "two paddles and a ball, you play against a wall",
+    "a cat jumps between platforms to catch fish",
+    "whack a mole with a hammer on a grid of holes",
+    "a tiny car races down a road with oncoming traffic",
+    "a bird flaps through gaps in pipes"
+  ]
+}

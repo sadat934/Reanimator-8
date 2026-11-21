@@ -1,0 +1,123 @@
+# dodge.8o - slide left and right to dodge falling blocks.
+# Mechanic: falling block, XOR collision through VF, score digit, game-over screen.
+# Controls: key 4 (keyboard Q) = left, key 6 (keyboard E) = right. Any key restarts after a hit.
+# Score counts dodged blocks (0..9). Reaching 9 also ends the round.
+
+:alias px    v0   # player x
+:alias bx    v1   # block x
+:alias by    v2   # block y
+:alias score v3
+:alias t     v4   # scratch
+:alias one   v5   # constant 1
+:alias py    v6   # player y (constant)
+:alias sx    v7   # score x
+:alias sy    v8   # score y
+
+: main
+  one := 1
+  py := 29
+  loop
+    new-game
+    play
+    game-over
+  again
+
+: player
+  0x18 0x3C 0x7E
+: block
+  0xF0 0xF0 0xF0
+: mark
+  0x81 0x42 0x24 0x18 0x18 0x24 0x42 0x81
+
+# wait for 2 timer ticks (about 30 frames per second)
+: tick
+  t := 2
+  delay := t
+  loop
+    t := delay
+    while t != 0
+  again
+  return
+
+: draw-score
+  i := hex score
+  sprite sx sy 5
+  return
+
+: draw-player
+  i := player
+  sprite px py 3
+  return
+
+: draw-block
+  i := block
+  sprite bx by 3
+  return
+
+# a new random column for the block, back at the top
+: spawn
+  bx := random 63
+  if bx > 56 then bx := 56
+  by := 6
+  return
+
+: new-game
+  clear
+  score := 0
+  sx := 58
+  sy := 0
+  px := 28
+  spawn
+  draw-score
+  draw-player
+  draw-block
+  return
+
+: move-player
+  t := 4
+  if t key begin
+    if px != 0 then px -= one
+    if px != 0 then px -= one
+  end
+  t := 6
+  if t key begin
+    if px != 56 then px += 1
+    if px != 56 then px += 1
+  end
+  return
+
+# one round: returns when the block hits the player or the score reaches 9
+: play
+  loop
+    # erase the old picture (drawing again removes it)
+    draw-block
+    draw-player
+    move-player
+    by += 2
+    if by == 30 begin
+      # the block went past the player: one point
+      draw-score
+      if score != 9 then score += 1
+      draw-score
+      spawn
+    end
+    draw-player
+    draw-block
+    # VF is 1 when the block overlaps the player
+    if vf == 1 then return
+    if score == 9 then return
+    tick
+  again
+
+# shows the final score under a cross, then waits for any key
+: game-over
+  clear
+  i := mark
+  sx := 28
+  sy := 6
+  sprite sx sy 8
+  sx := 30
+  sy := 17
+  draw-score
+  t := key
+  return
