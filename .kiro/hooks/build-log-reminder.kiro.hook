@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Build log reminder",
+  "description": "Reminds the agent to add a dated entry to docs/BUILD_LOG.md when source, api, tools or gallery files are saved.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["src/**", "api/**", "tools/**", "gallery/**"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A project file was saved. If this change is not yet described in docs/BUILD_LOG.md, add a dated entry: what was built, which Kiro features were used, and what was changed by hand. Do not rewrite earlier entries."
+  }
+}
