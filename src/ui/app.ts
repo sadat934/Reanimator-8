@@ -6,6 +6,7 @@ import { createAudioController } from './audio';
 import { createBrowserContext } from './audio-browser';
 import { generate } from './api-client';
 import { createCrtView } from './crt';
+import { pointsToGallery } from './alert';
 import { describeEntry } from './gallery';
 import { gallery } from './gallery-data';
 import { labelFor, LABEL_OFFLINE } from './labels';
@@ -79,6 +80,7 @@ export function startApp(root: ParentNode): void {
   const counter = must(root, '#prompt-count', HTMLElement);
   const submitBtn = must(root, '#submit', HTMLButtonElement);
   const alertEl = must(root, '#alert', HTMLElement);
+  const alertGalleryBtn = must(root, '#alert-gallery', HTMLButtonElement);
   const logEl = must(root, '#log', HTMLElement);
   const galleryEl = must(root, '#gallery', HTMLElement);
 
@@ -149,7 +151,9 @@ export function startApp(root: ParentNode): void {
     pauseBtn.setAttribute('aria-pressed', String(state.paused));
     pauseBtn.disabled = game === null;
     resetBtn.disabled = game === null;
-    alertEl.textContent = loadError ?? state.message ?? '';
+    const alertText = loadError ?? state.message ?? '';
+    alertEl.textContent = alertText;
+    alertGalleryBtn.hidden = !pointsToGallery(alertText);
     renderLog();
   }
 
@@ -201,6 +205,10 @@ export function startApp(root: ParentNode): void {
     }
   });
   window.addEventListener('pagehide', () => controller?.abort());
+  alertGalleryBtn.addEventListener('click', () => {
+    galleryEl.scrollIntoView({ behavior: reducedQuery.matches ? 'auto' : 'smooth', block: 'start' });
+    galleryEl.focus();
+  });
 
   // ---- controls ----
   pauseBtn.addEventListener('click', () => dispatch({ type: 'togglePause' }));
