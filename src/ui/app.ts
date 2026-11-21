@@ -138,8 +138,9 @@ export function startApp(root: ParentNode): void {
       gameLabel.hidden = false;
       gameLabel.textContent = label;
       gameLabel.classList.toggle('badge--offline', label === LABEL_OFFLINE);
+      const via = game.origin.kind === 'gallery' ? (game.origin.provider ?? '') : game.origin.provider;
       gameNote.textContent =
-        game.origin.kind === 'gallery' ? (game.origin.note ?? '') : `via ${game.origin.provider}`;
+        game.origin.kind === 'gallery' ? (game.origin.note ?? (via === '' ? '' : `via ${via}`)) : `via ${via}`;
     } else {
       gameTitle.textContent = 'Nothing loaded';
       gameLabel.hidden = true;

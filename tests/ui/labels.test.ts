@@ -4,9 +4,10 @@ import { MOCK_LABEL } from '../../src/llm/mock';
 import { LABEL_OFFLINE, labelFor } from '../../src/ui/labels';
 
 describe('labelFor', () => {
-  it('labels gallery games pre-generated, with or without a note', () => {
-    expect(labelFor({ kind: 'gallery' })).toBe('pre-generated');
-    expect(labelFor({ kind: 'gallery', note: 'x' })).toBe('pre-generated');
+  it('labels a gallery game with exactly its provenance, with or without a note', () => {
+    expect(labelFor({ kind: 'gallery', provenance: 'hand-written example' })).toBe('hand-written example');
+    expect(labelFor({ kind: 'gallery', provenance: 'hand-written example', note: 'x' })).toBe('hand-written example');
+    expect(labelFor({ kind: 'gallery', provenance: 'pre-generated', provider: 'gemini' })).toBe('pre-generated');
   });
 
   it('labels a live result from a real provider generated just now', () => {

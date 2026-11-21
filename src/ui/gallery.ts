@@ -1,15 +1,22 @@
-// Gallery entries: pre-generated games shipped as gallery/*.json (schema in gallery/README.md).
+// Gallery entries: games shipped as gallery/*.json (schema in gallery/README.md).
 // Pure parsing and description, no DOM and no network. The entries are loaded by gallery-data.ts.
 import { MAX_ROM_SIZE } from '../emulator/types';
 import { base64ToBytes } from '../shared/api';
-import { labelFor } from './labels';
+import { labelFor, PROVENANCES } from './labels';
+import type { Provenance } from './labels';
+
+export type { Provenance };
 
 export interface GalleryEntry {
   title: string;
   prompt: string;
   source: string;
   romBase64: string;
-  /** Optional honesty note shown next to the label, for example for placeholders. */
+  /** Where the game came from. Shown as the label, so it must be true (see gallery/README.md). */
+  provenance: Provenance;
+  /** The model that wrote the game. Required for 'pre-generated', absent otherwise. */
+  provider?: string;
+  /** Optional honesty note shown next to the label. */
   note?: string;
 }
 
@@ -42,7 +49,15 @@ export function parseGalleryEntry(value: unknown): GalleryEntry {
   if (size === 0 || size > MAX_ROM_SIZE) {
     throw new Error(`"romBase64" decodes to ${size} bytes, expected 1 to ${MAX_ROM_SIZE}`);
   }
-  const entry: GalleryEntry = { title, prompt, source, romBase64 };
+  const provenance = PROVENANCES.find((p) => p === record.provenance);
+  if (provenance === undefined) {
+    throw new Error('"provenance" must be "pre-generated" or "hand-written example"');
+  }
+  const entry: GalleryEntry = { title, prompt, source, romBase64, provenance };
+  if (record.provider !== undefined) entry.provider = text(record, 'provider');
+  if (provenance === 'pre-generated' && entry.provider === undefined) {
+    throw new Error('a "pre-generated" entry needs a "provider"');
+  }
   if (record.note !== undefined) entry.note = text(record, 'note');
   return entry;
 }
@@ -62,5 +77,5 @@ export function loadGallery(modules: Record<string, unknown>): GalleryLoad {
 }
 
 export function describeEntry(entry: GalleryEntry): { title: string; label: string; note: string | null } {
-  return { title: entry.title, label: labelFor({ kind: 'gallery' }), note: entry.note ?? null };
+  return { title: entry.title, label: labelFor({ kind: 'gallery', provenance: entry.provenance }), note: entry.note ?? (entry.provider === undefined ? null : `via ${entry.provider}`) };
 }

@@ -28,7 +28,7 @@ const failBody: GenerateFailureBody = {
   log: [],
 };
 
-const entry: GalleryEntry = { title: 'Bounce', prompt: 'p', source: 's', romBase64: 'AA==' };
+const entry: GalleryEntry = { title: 'Bounce', prompt: 'p', source: 's', romBase64: 'AA==', provenance: 'hand-written example' };
 const run = (actions: Action[], from: State = initialState): State => actions.reduce(reduce, from);
 const generating = (): State => run([{ type: 'submit', prompt: 'a ball' }]);
 
@@ -99,13 +99,16 @@ describe('state machine', () => {
     const failed = reduce(generating(), { type: 'streamError', message: 'x' });
     for (const from of [initialState, failed, { ...initialState, phase: 'playing' as const, log: ['x'] }]) {
       const s = reduce(from, { type: 'loadGallery', entry });
-      expect(s).toMatchObject({ phase: 'playing', log: [], message: null, game: { title: 'Bounce', origin: { kind: 'gallery' } } });
+      expect(s).toMatchObject({ phase: 'playing', log: [], message: null, game: { title: 'Bounce', origin: { kind: 'gallery', provenance: 'hand-written example' } } });
     }
   });
 
-  it('loadGallery carries the note into the origin', () => {
-    const s = reduce(initialState, { type: 'loadGallery', entry: { ...entry, note: 'placeholder' } });
-    expect(s.game?.origin).toEqual({ kind: 'gallery', note: 'placeholder' });
+  it('loadGallery carries provenance, provider and note into the origin', () => {
+    const s = reduce(initialState, { type: 'loadGallery', entry: { ...entry, note: 'n' } });
+    expect(s.game?.origin).toEqual({ kind: 'gallery', provenance: 'hand-written example', note: 'n' });
+    const generated: GalleryEntry = { ...entry, provenance: 'pre-generated', provider: 'gemini' };
+    const g = reduce(initialState, { type: 'loadGallery', entry: generated });
+    expect(g.game?.origin).toEqual({ kind: 'gallery', provenance: 'pre-generated', provider: 'gemini' });
   });
 
   it('loadGallery is ignored while generating', () => {

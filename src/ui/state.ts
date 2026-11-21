@@ -43,6 +43,13 @@ export const initialState: State = {
   pendingPrompt: null,
 };
 
+function galleryOrigin(entry: GalleryEntry): GameOrigin {
+  const origin: GameOrigin = { kind: 'gallery', provenance: entry.provenance };
+  if (entry.provider !== undefined) origin.provider = entry.provider;
+  if (entry.note !== undefined) origin.note = entry.note;
+  return origin;
+}
+
 export function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'submit': {
@@ -91,7 +98,7 @@ export function reduce(state: State, action: Action): State {
           title: entry.title,
           source: entry.source,
           romBase64: entry.romBase64,
-          origin: entry.note === undefined ? { kind: 'gallery' } : { kind: 'gallery', note: entry.note },
+          origin: galleryOrigin(entry),
         },
       };
     }
