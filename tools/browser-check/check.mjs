@@ -212,7 +212,16 @@ async function run(cdp) {
   console.log('01 home');
   await navigate(BASE);
   check('page title is set', (await evalJs('document.title')).includes('Reanimator'));
-  check('gallery lists at least one game', (await evalJs("document.querySelectorAll('#gallery button').length")) >= 1);
+  check('gallery lists at least 8 games', (await evalJs("document.querySelectorAll('#gallery button').length")) >= 8);
+  // Every shipped entry is hand-written, so no gallery button may claim to be pre-generated.
+  check(
+    'no gallery button says pre-generated',
+    (await evalJs("[...document.querySelectorAll('#gallery button')].filter(b => b.textContent.includes('pre-generated')).length")) === 0,
+  );
+  check(
+    'every gallery button says hand-written example',
+    (await evalJs("[...document.querySelectorAll('#gallery button')].every(b => b.textContent.includes('hand-written example'))")) === true,
+  );
   check('CRT uses the WebGL shader in this browser', (await evalJs("document.querySelector('#screen').dataset.renderer")) === 'webgl');
   check('sound toggle starts muted', (await evalJs("document.querySelector('#sound').getAttribute('aria-pressed')")) === 'false');
   check('Download and Copy start disabled', await evalJs("document.querySelector('#download').disabled && document.querySelector('#copy').disabled"));
@@ -227,7 +236,7 @@ async function run(cdp) {
   await waitFor("Number(document.querySelector('#screen').dataset.litPixels) > 0", 'lit pixels');
   const lit1 = await lit();
   check('gallery game lights pixels', lit1 > 0, `lit ${lit1}`);
-  check('label reads pre-generated', (await evalJs("document.querySelector('#game-label').textContent")) === 'pre-generated');
+  check('label reads hand-written example', (await evalJs("document.querySelector('#game-label').textContent")) === 'hand-written example');
   const f1 = await frames();
   for (const k of ['q', 'w', 'e', 'a', 's']) await pressKey(k, 120);
   await sleep(300);
