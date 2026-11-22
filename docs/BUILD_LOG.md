@@ -115,3 +115,23 @@ Dated record of what was built, which Kiro features were used, and what was chan
 - The browser check waits for the basket to settle because headless Edge sometimes runs the emulator slowly. It was flaky with fixed delays before that change.
 **Changed by hand**
 - Nothing. `.kiro/settings/` was not touched.
+
+## 2026-11-21: spec 6, gallery-and-ratelimit
+**What was built**
+- Gallery: nine games in `gallery/*.json` built from `gallery/sources/*.8o` (four copied from `examples/`, five new). Each entry has a `provenance` field and the UI label comes from it. All nine are "hand-written example". None is "pre-generated", because no provider key has been used. `npm run gallery:build` verifies them, `npm run gallery:generate` writes pre-generated entries only with real keys.
+- API: `api/generate.ts` (Request/Response only) and `api/rate-limit.ts` (visitor cap 3, global cap 100, HMAC visitor keys, in-memory store behind `RateLimitStore`). Offline stand-in results are not counted. A Node adapter lets the Vite dev and preview servers serve the same handler. The UI shows cap messages with a gallery shortcut.
+- Docs and evidence: `.kiro/specs/gallery-and-ratelimit/`, `.kiro/hooks/build-log-reminder.kiro.hook`, README, `THIRD_PARTY.md`, `docs/SUBMISSION_CHECKLIST.md`, `tools/cap-demo/`.
+**Kiro features used**
+- Spec (requirements, design, tasks), steering (`reanimator.md`, `octo-cheatsheet.md`), and the two hooks. `.kiro/settings/` (including the MCP configuration) was not touched; it is user-owned.
+**Cap demo transcript** (`node tools/cap-demo/run-demo.mjs`, empty keys, visitor cap 3, global cap 5)
+- A, `RATE_LIMIT_COUNT_OFFLINE=1`: requests 1 to 3 status 200 (offline=true), requests 4 and 5 status 429 `visitor-cap`. A second visitor: 200, 200, then 429 (global cap, 3 + 2 = 5 used).
+- B, default: six requests all status 200 offline=true, so offline results do not use up the cap.
+**Secret scan**
+- `git log -p --all`: 0 matches for the AIza, gsk_ and sk- patterns. `API_KEY=` matches are empty assignments. The tree has 0 matches. Only `.env.example` is tracked, with blank keys. Details in `docs/SUBMISSION_CHECKLIST.md`.
+**Checks run**
+- `npm install` exit 0, `npx tsc --noEmit` exit 0, `npx vitest run` 34 files, 358 tests passed, `npm run build` exit 0.
+- Browser check on port 5199 with empty keys and `DEV_API_DELAY_MS=500`: not clean. Runs gave 39/41 and 40/41; the only failures were the Q/E basket-movement checks in the CSS fallback section. Several other runs stalled before finishing. These checks were reported as timing-sensitive in the spec 5 entry. I did not change the check, so this is open. Screenshots were left as committed.
+**Deviations**
+- No real provider key has been used, so live generation is verified with fakes only.
+**Changed by hand**
+- Nothing.
