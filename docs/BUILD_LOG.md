@@ -135,3 +135,22 @@ Dated record of what was built, which Kiro features were used, and what was chan
 - No real provider key has been used, so live generation is verified with fakes only.
 **Changed by hand**
 - Nothing.
+
+## 2026-11-21: browser check made self-contained
+**What was built**
+- `tools/browser-check/check.mjs` now starts its own dev server (`tools/browser-check/vite.config.ts`) on a free port and its own Edge on a free DevTools port, then stops both on every exit path (taskkill on exit, SIGINT, SIGTERM). The server gets no provider keys, ignores `.env`, uses a 500 ms progress delay and high daily caps.
+- A watchdog fails the run fast with exit code 3 after `CHECK_TIMEOUT_MS` (default 240000). Exit codes: 0 pass, 1 check failed, 2 environment problem. `CHECK_URL` still selects an external server.
+- Waits are meant to count emulated frames instead of wall-clock time, because headless Edge renders about 4 to 8 fps. This addresses the open timing and stall problem from the spec 6 entry. It has not been re-run yet, so the result is unverified.
+- Gallery check lines in section 01 were re-saved with the same assertions (whitespace only).
+**Kiro features used**
+- The build-log hook reminder. `.kiro/settings/` was not touched.
+**Changed by hand**
+- Nothing.
+
+## 2026-11-22: tagline label fix
+**What was built**
+- `index.html` tagline said "pre-generated games", but every gallery entry is labelled "hand-written example". The tagline now says "hand-written example games", which matches the labels and the honesty rule in `reanimator.md` section 2.
+**Checks run**
+- `npx vitest run`: 34 files, 358 tests passed. The page was reloaded in the dev server on port 5173.
+**Changed by hand**
+- Nothing.
