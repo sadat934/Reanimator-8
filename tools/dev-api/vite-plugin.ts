@@ -42,12 +42,12 @@ export function devApiPlugin(): Plugin {
   return {
     name: 'reanimator-dev-api',
     configureServer(server) {
-      const env = loadEnv(server.config.mode, server.config.root, '');
+      const env = loadEnv(server.config.mode, server.config.envDir || server.config.root, '');
       server.middlewares.use('/api/generate', middlewareFor(() => Promise.resolve(server), env));
     },
     configurePreviewServer(preview) {
       // Preview has no ssrLoadModule, so a private middleware-mode server loads the handler.
-      const env = loadEnv(preview.config.mode, preview.config.root, '');
+      const env = loadEnv(preview.config.mode, preview.config.envDir || preview.config.root, '');
       let helper: Promise<ViteDevServer> | null = null;
       const getServer = (): Promise<ViteDevServer> => {
         helper ??= createServer({

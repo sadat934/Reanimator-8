@@ -2,27 +2,123 @@
 // (plain Node 22, global WebSocket and fetch, no dependencies) and writes screenshots into
 // docs/screenshots/.
 //
-// Expects the dev server to be running already, with empty provider keys and a delay so the
-// generating state can be caught:
-//   $env:GEMINI_API_KEY=''; $env:MISTRAL_API_KEY=''; $env:GROQ_API_KEY=''; $env:DEV_API_DELAY_MS='500'
-//   npm run dev -- --port 5199 --strictPort
-// Then: node tools/browser-check/check.mjs
-// Exit code 0 only if every assertion passed and the page logged no console errors.
+// Run it with: node tools/browser-check/check.mjs
+//
+// The script is self-contained. It starts its own dev server (tools/browser-check/vite.config.ts)
+// on a free port, and its own Edge on a free DevTools port, and stops both when it ends. The server
+// gets no provider keys and never reads .env, so the check cannot reach a live LLM. It has a 500 ms
+// progress delay (so the generating state can be caught) and high daily caps (so repeated runs are
+// not stopped by the 3-per-visitor cap).
+//
+// Why it is built this way (see docs/BUILD_LOG.md): headless Edge renders this page at only about
+// 4 to 8 frames per second, so the emulator runs at a fraction of 60 Hz. Waits therefore count
+// emulated frames (the "frames N" status text) instead of wall-clock time.
+//
+// Exit codes: 0 all checks passed and no console errors, 1 a check failed, 2 environment problem
+// (Edge or server missing), 3 the overall time limit (CHECK_TIMEOUT_MS, default 240000) expired.
+//
+// Optional: CHECK_URL=http://localhost:5199 uses a server you started yourself instead (it must run
+// with empty provider keys, DEV_API_DELAY_MS=500 and high DAILY_CAP_* values). EDGE_PATH sets the browser.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const EDGE = process.env.EDGE_PATH ?? 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
-const BASE = process.env.CHECK_URL ?? 'http://localhost:5199';
-const DEBUG_PORT = 9333;
-const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'docs', 'screenshots');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const OUT_DIR = join(ROOT, 'docs', 'screenshots');
 const OFFLINE_TEXT = 'offline stand-in, not generated just now';
+const TOTAL_TIMEOUT_MS = Number(process.env.CHECK_TIMEOUT_MS ?? 240000);
+const CDP_TIMEOUT_MS = 30000;
+let BASE = process.env.CHECK_URL ?? '';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const results = [];
 const consoleErrors = [];
+
+// ---- process bookkeeping: everything we start is stopped on every exit path ----
+let stage = 'startup';
+let edgePid = 0;
+let serverPid = 0;
+const tempDirs = [];
+function section(name) {
+  stage = name;
+  console.log(name);
+}
+function cleanupSync() {
+  for (const pid of [edgePid, serverPid]) {
+    if (pid) spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' });
+  }
+  edgePid = 0;
+  serverPid = 0;
+  for (const dir of tempDirs.splice(0)) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // A browser may hold a lock for a moment. The temp folder is harmless.
+    }
+  }
+}
+process.on('exit', cleanupSync);
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(130));
+// Hard limit: a stalled startup or page fails fast instead of hanging.
+const watchdog = setTimeout(() => {
+  console.error(`\nSTALLED: no result after ${TOTAL_TIMEOUT_MS} ms (stage: ${stage}). Failing fast.`);
+  process.exit(3);
+}, TOTAL_TIMEOUT_MS);
+watchdog.unref();
+
+async function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.on('error', reject);
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+/** Starts the check's own dev server and returns its base URL. */
+async function startServer() {
+  const port = await freePort();
+  const emptyEnvDir = mkdtempSync(join(tmpdir(), 'reanimator-noenv-'));
+  tempDirs.push(emptyEnvDir);
+  const env = {
+    ...process.env,
+    CHECK_ENV_DIR: emptyEnvDir,
+    DEV_API_DELAY_MS: '500',
+    DAILY_CAP_PER_VISITOR: '1000',
+    DAILY_CAP_GLOBAL: '1000',
+  };
+  for (const name of Object.keys(env)) {
+    if (/^(GEMINI|MISTRAL|GROQ)_/i.test(name) || /^LLM_PROVIDER$/i.test(name)) delete env[name];
+  }
+  const vite = join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
+  const server = spawn(
+    process.execPath,
+    [vite, '--config', 'tools/browser-check/vite.config.ts', '--port', String(port), '--strictPort'],
+    { cwd: ROOT, env, stdio: 'ignore' },
+  );
+  serverPid = server.pid ?? 0;
+  let exited = false;
+  server.on('exit', () => {
+    exited = true;
+  });
+  const url = `http://localhost:${port}`;
+  for (let i = 0; i < 150 && !exited; i++) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) return url;
+    } catch {
+      // Not listening yet.
+    }
+    await sleep(200);
+  }
+  throw new Error(exited ? 'dev server exited during startup' : 'dev server did not start in 30 s');
+}
 
 function check(name, ok, detail = '') {
   results.push({ name, ok });
@@ -55,7 +151,17 @@ async function connect(wsUrl) {
     send(method, params = {}) {
       const id = nextId++;
       ws.send(JSON.stringify({ id, method, params }));
-      return new Promise((resolve, reject) => pending.set(id, { resolve, reject, method }));
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          reject(new Error(`${method}: no answer from the browser within ${CDP_TIMEOUT_MS} ms`));
+        }, CDP_TIMEOUT_MS);
+        pending.set(id, {
+          method,
+          resolve: (value) => (clearTimeout(timer), resolve(value)),
+          reject: (error) => (clearTimeout(timer), reject(error)),
+        });
+      });
     },
     on(method, fn) {
       listeners.set(method, [...(listeners.get(method) ?? []), fn]);
@@ -73,10 +179,15 @@ async function connect(wsUrl) {
   };
 }
 
-async function waitForDebugger() {
-  for (let i = 0; i < 100; i++) {
+// Edge picks a free DevTools port itself (port 0) and writes it into DevToolsActivePort in the
+// profile folder. A fixed port could attach to an Edge left over from an earlier, killed run.
+async function waitForDebugger(profile, edge) {
+  const portFile = join(profile, 'DevToolsActivePort');
+  for (let i = 0; i < 150; i++) {
+    if (edge.exitCode !== null) throw new Error(`Edge exited during startup (code ${edge.exitCode})`);
     try {
-      const response = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/list`);
+      const port = Number(readFileSync(portFile, 'utf8').split(/\r?\n/)[0]);
+      const response = await fetch(`http://127.0.0.1:${port}/json/list`);
       const targets = await response.json();
       const page = targets.find((t) => t.type === 'page');
       if (page) return page.webSocketDebuggerUrl;
@@ -85,29 +196,40 @@ async function waitForDebugger() {
     }
     await sleep(200);
   }
-  throw new Error('Edge did not open the DevTools port');
+  throw new Error('Edge did not open the DevTools port in 30 s');
 }
 
 async function main() {
-  try {
-    const response = await fetch(BASE);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  } catch (error) {
-    console.error(`Dev server not reachable at ${BASE}: ${error.message}`);
-    console.error('Start it first (see the header of this file).');
-    process.exit(2);
-  }
   if (!existsSync(EDGE)) {
     console.error(`Edge not found at ${EDGE} (set EDGE_PATH)`);
     process.exit(2);
   }
   mkdirSync(OUT_DIR, { recursive: true });
+  if (BASE) {
+    try {
+      const response = await fetch(BASE);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    } catch (error) {
+      console.error(`Server not reachable at ${BASE}: ${error.message}`);
+      process.exit(2);
+    }
+  } else {
+    section('starting dev server');
+    try {
+      BASE = await startServer();
+    } catch (error) {
+      console.error(error.message);
+      process.exit(2);
+    }
+  }
+  section('starting Edge');
   const profile = mkdtempSync(join(tmpdir(), 'reanimator-edge-'));
+  tempDirs.push(profile);
   const edge = spawn(
     EDGE,
     [
       '--headless=new',
-      `--remote-debugging-port=${DEBUG_PORT}`,
+      '--remote-debugging-port=0',
       `--user-data-dir=${profile}`,
       '--window-size=1280,900',
       '--no-first-run',
@@ -115,25 +237,19 @@ async function main() {
       '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader',
       '--ignore-gpu-blocklist',
+      // Keep timers and rAF running at full rate for a page nobody is looking at.
+      '--disable-background-timer-throttling',
+      '--disable-renderer-backgrounding',
+      '--disable-backgrounding-occluded-windows',
       'about:blank',
     ],
     { stdio: 'ignore' },
   );
-  let exitCode = 1;
-  let client = null;
-  try {
-    client = await connect(await waitForDebugger());
-    exitCode = await run(client);
-  } finally {
-    client?.close();
-    if (edge.pid) spawnSync('taskkill', ['/pid', String(edge.pid), '/T', '/F'], { stdio: 'ignore' });
-    await sleep(1500);
-    try {
-      rmSync(profile, { recursive: true, force: true });
-    } catch {
-      // Edge may still hold a lock for a moment. The temp folder is harmless.
-    }
-  }
+  edgePid = edge.pid ?? 0;
+  const client = await connect(await waitForDebugger(profile, edge));
+  const exitCode = await run(client);
+  client.close();
+  cleanupSync();
   process.exit(exitCode);
 }
 
