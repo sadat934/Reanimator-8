@@ -20,7 +20,26 @@ export interface PlayerOptions {
   canvas: HTMLCanvasElement;
   view: DisplayView;
   audio: BuzzerLike;
+  /** Technical status (pc and frame count), shown under "Machine details". */
   statusEl: HTMLElement;
+  /** Plain-language status for everyone ("Running", "Paused", ...). Optional. */
+  plainStatusEl?: HTMLElement;
+  /** Called when a CHIP-8 key goes down or up, from the keyboard or the on-screen keypad. */
+  onKeyChange?: (key: number, down: boolean) => void;
+}
+
+/** Plain-language status text. Pure, so it can be tested without a machine. */
+export function plainStatus(input: {
+  loaded: boolean;
+  paused: boolean;
+  crashed: string | null;
+  waitingForKey: boolean;
+}): string {
+  if (!input.loaded) return 'No game loaded';
+  if (input.crashed !== null) return `The game crashed: ${input.crashed}`;
+  if (input.paused) return 'Paused';
+  if (input.waitingForKey) return 'Waiting for you to press a key';
+  return 'Running';
 }
 
 export interface Player {
@@ -36,6 +55,9 @@ export interface Player {
   setSpeed(cycles: number): void;
   /** A copy of the loaded ROM, or null. */
   getRom(): Uint8Array | null;
+  /** Presses or releases a CHIP-8 key (0..15), as the on-screen keypad does. */
+  pressKey(key: number): void;
+  releaseKey(key: number): void;
   dispose(): void;
 }
 
@@ -56,32 +78,51 @@ function countLit(display: Uint8Array): number {
   return lit;
 }
 
-export function createPlayer({ canvas, view, audio, statusEl }: PlayerOptions): Player {
+export function createPlayer({ canvas, view, audio, statusEl, plainStatusEl, onKeyChange }: PlayerOptions): Player {
   const machine = new Chip8();
   let rom: Uint8Array | null = null;
   let paused = false;
   let loggedCrash = false;
   let lastStatus = '';
+  let lastPlain = '';
+  const down = new Set<number>();
 
+  function press(k: number): void {
+    machine.pressKey(k);
+    if (!down.has(k)) {
+      down.add(k);
+      onKeyChange?.(k, true);
+    }
+  }
+  function release(k: number): void {
+    machine.releaseKey(k);
+    if (down.delete(k)) onKeyChange?.(k, false);
+  }
   function releaseAllKeys(): void {
-    for (let k = 0; k < 16; k++) machine.releaseKey(k);
+    for (let k = 0; k < 16; k++) release(k);
   }
 
-  function setStatus(text: string): void {
-    if (text === lastStatus) return;
-    lastStatus = text;
-    statusEl.textContent = text;
+  function setStatus(text: string, plain: string): void {
+    if (text !== lastStatus) {
+      lastStatus = text;
+      statusEl.textContent = text;
+    }
+    if (plainStatusEl && plain !== lastPlain) {
+      lastPlain = plain;
+      plainStatusEl.textContent = plain;
+    }
   }
 
   function updateStatus(): void {
     if (rom === null) {
-      setStatus('no game loaded');
+      setStatus('no game loaded', plainStatus({ loaded: false, paused, crashed: null, waitingForKey: false }));
       return;
     }
     const s = machine.getStatus();
     if (s.crashed && s.reason) {
-      const text = `CRASHED: ${describeCrash(s.reason)}`;
-      setStatus(text);
+      const reason = describeCrash(s.reason);
+      const text = `CRASHED: ${reason}`;
+      setStatus(text, plainStatus({ loaded: true, paused, crashed: reason, waitingForKey: false }));
       if (!loggedCrash) {
         loggedCrash = true;
         console.warn(text);
@@ -90,7 +131,10 @@ export function createPlayer({ canvas, view, audio, statusEl }: PlayerOptions): 
     }
     const hex = s.pc.toString(16).toUpperCase().padStart(3, '0');
     const wait = s.waitingForKey ? ' | waiting for key' : '';
-    setStatus(`${paused ? 'paused' : 'running'} | pc 0x${hex} | frames ${s.frames}${wait}`);
+    setStatus(
+      `${paused ? 'paused' : 'running'} | pc 0x${hex} | frames ${s.frames}${wait}`,
+      plainStatus({ loaded: true, paused, crashed: null, waitingForKey: s.waitingForKey }),
+    );
   }
 
   // Keys: forward to the machine; ignore auto-repeat, modified keys and typing in form fields.
@@ -101,13 +145,13 @@ export function createPlayer({ canvas, view, audio, statusEl }: PlayerOptions): 
     if (k === null) return;
     event.preventDefault();
     if (event.repeat) return;
-    machine.pressKey(k);
+    press(k);
   }
   function onKeyUp(event: KeyboardEvent): void {
     const k = keyToHex(event.key);
     if (k === null) return;
     // Releasing is always safe, even from a form field, so a key can never stay stuck.
-    machine.releaseKey(k);
+    release(k);
   }
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
@@ -171,6 +215,12 @@ export function createPlayer({ canvas, view, audio, statusEl }: PlayerOptions): 
       machine.setCyclesPerFrame(cycles);
     },
     getRom: () => (rom === null ? null : Uint8Array.from(rom)),
+    pressKey(key) {
+      if (Number.isInteger(key) && key >= 0 && key < 16) press(key);
+    },
+    releaseKey(key) {
+      if (Number.isInteger(key) && key >= 0 && key < 16) release(key);
+    },
     dispose() {
       cancelAnimationFrame(handle);
       window.removeEventListener('keydown', onKeyDown);

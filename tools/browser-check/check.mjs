@@ -455,12 +455,18 @@ async function run(cdp) {
     }
     return false;
   };
+  // Hold the key until the basket moves (or 6 s pass). A fixed 400 ms hold can cover only two or
+  // three emulated frames in headless Edge, which the game can miss between its key polls.
+  const holdUntil = async (key, test) => {
+    const base = { key, code: `Key${key.toUpperCase()}`, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) };
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', text: key, ...base });
+    await waitBasket(test);
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+  };
   const x0 = await settle();
-  await pressKey('q', 400);
-  await waitBasket((x) => x >= 0 && x < x0);
+  await holdUntil('q', (x) => x >= 0 && x < x0);
   const x1 = await settle();
-  await pressKey('e', 400);
-  await waitBasket((x) => x > x1);
+  await holdUntil('e', (x) => x > x1);
   const x2 = await settle();
   check('key Q (left) moves the basket left', x1 >= 0 && x1 < x0, `${x0} -> ${x1}`);
   check('key E (right) moves the basket right', x2 > x1, `${x1} -> ${x2}`);

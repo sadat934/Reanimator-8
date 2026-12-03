@@ -28,8 +28,13 @@ export interface AudioContextLike {
   createGain(): GainLike;
 }
 
+/** One-shot sound effects, synthesized in the browser (no sound files). */
+export type EffectName = 'thunder' | 'lives' | 'dead';
+
 export interface AudioControllerOptions {
   createContext: () => AudioContextLike;
+  /** Plays an effect on the context. Only called while unmuted. Errors are ignored. */
+  playEffect?: (context: AudioContextLike, name: EffectName) => void;
 }
 
 export interface AudioController {
@@ -42,6 +47,8 @@ export interface AudioController {
   update(soundTimer: number): void;
   /** Silences the buzzer without changing the mute setting. */
   stop(): void;
+  /** Plays a one-shot effect. Does nothing while muted. */
+  play(name: EffectName): void;
   dispose(): void;
 }
 
@@ -111,6 +118,14 @@ export function createAudioController(options: AudioControllerOptions): AudioCon
       else if (!wanted) silence();
     },
     stop: silence,
+    play(name) {
+      if (muted || context === null || !options.playEffect) return;
+      try {
+        options.playEffect(context, name);
+      } catch {
+        // A missing Web Audio feature must never break the page. The effect is just skipped.
+      }
+    },
     dispose() {
       silence();
       const ctx = context;

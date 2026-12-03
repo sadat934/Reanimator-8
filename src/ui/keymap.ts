@@ -11,6 +11,14 @@ export const KEY_TO_HEX: Readonly<Record<string, number>> = {
   z: 0xa, x: 0x0, c: 0xb, v: 0xf,
 };
 
+/** Keyboard keys in on-screen keypad order (rows top to bottom), matching the table above. */
+export const KEYPAD_LAYOUT: readonly (readonly string[])[] = [
+  ['1', '2', '3', '4'],
+  ['q', 'w', 'e', 'r'],
+  ['a', 's', 'd', 'f'],
+  ['z', 'x', 'c', 'v'],
+];
+
 /** Maps a KeyboardEvent.key value to a CHIP-8 key 0..15, or null if unmapped. */
 export function keyToHex(key: string): number | null {
   const value = Object.hasOwn(KEY_TO_HEX, key.toLowerCase()) ? KEY_TO_HEX[key.toLowerCase()] : undefined;

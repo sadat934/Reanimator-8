@@ -24,13 +24,23 @@
             <canvas id="lightning" aria-hidden="true"></canvas>
             <p id="crt-hint" class="crt__hint">No game loaded. Pick one from the gallery or speak an incantation.</p>
             <p id="badge" class="crt__badge" hidden>Reanimating...</p>
+            <p id="attract" class="crt__attract" hidden></p>
           </div>
+          <section class="stages" aria-labelledby="stages-heading">
+            <h2 id="stages-heading" class="visually-hidden">Repair loop</h2>
+            <ol id="stages" class="stages__lights"></ol>
+            <p id="stages-caption" class="stages__caption" aria-live="polite"></p>
+          </section>
           <p class="game-info" id="game-info">
             <span id="game-title" class="game-info__title">Nothing loaded</span>
             <span id="game-label" class="badge" hidden></span>
             <span id="game-note" class="note"></span>
           </p>
-          <p id="status" class="status">no game loaded</p>
+          <p id="plain-status" class="status status--plain">No game loaded</p>
+          <details class="details">
+            <summary>Machine details</summary>
+            <p id="status" class="status">no game loaded</p>
+          </details>
 
           <div class="controls" role="group" aria-label="Game controls">
             <button type="button" id="pause" aria-pressed="false">Pause</button>
@@ -48,6 +58,11 @@
             <button type="button" id="sound" aria-pressed="false">Sound <span id="sound-state" aria-hidden="true">off</span></button>
           </div>
           <p id="action-status" class="action-status" role="status"></p>
+          <section class="panel panel--keys" aria-labelledby="keys-heading">
+            <h2 id="keys-heading">Keys</h2>
+            <p class="note">Press a key on your keyboard or hold a pad button. Each button shows the keyboard key, with the CHIP-8 key under it.</p>
+            <div id="keypad" class="keypad" role="group" aria-label="CHIP-8 keypad"></div>
+          </section>
         </section>
 
         <div class="layout__side">
@@ -75,17 +90,6 @@
           <section class="panel" aria-labelledby="gallery-heading">
             <h2 id="gallery-heading">Gallery</h2>
             <ul id="gallery" class="gallery" tabindex="-1"></ul>
-          </section>
-
-          <section class="panel" aria-labelledby="keys-heading">
-            <h2 id="keys-heading">Keys</h2>
-            <table>
-              <caption>Keyboard mapping (CHIP-8 key = keyboard key)</caption>
-              <tr><td>1 = 1</td><td>2 = 2</td><td>3 = 3</td><td>C = 4</td></tr>
-              <tr><td>4 = Q</td><td>5 = W</td><td>6 = E</td><td>D = R</td></tr>
-              <tr><td>7 = A</td><td>8 = S</td><td>9 = D</td><td>E = F</td></tr>
-              <tr><td>A = Z</td><td>0 = X</td><td>B = C</td><td>F = V</td></tr>
-            </table>
           </section>
         </div>
       </div>
