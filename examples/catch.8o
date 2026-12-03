@@ -91,6 +91,9 @@
   score := 0
   draw-score
   spawn
+  # draw once before the loop: the loop starts by erasing (XOR) the previous frame's sprites
+  draw-basket
+  draw-item
   loop
     draw-item
     draw-basket

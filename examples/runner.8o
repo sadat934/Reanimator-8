@@ -73,6 +73,9 @@
   air := 0
   score := 0
   draw-score
+  # draw once before the loop: the loop starts by erasing (XOR) the previous frame's sprites
+  draw-player
+  draw-obstacle
   loop
     draw-player
     # erase the obstacle where it currently is

@@ -88,6 +88,8 @@
   dx := 0
   dy := 0
   px := 28
+  # draw once before the loop: the loop starts by erasing (XOR) the previous frame's sprites
+  draw-all
   loop
     draw-all        # erase old position
     move-paddle
