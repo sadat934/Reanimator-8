@@ -30,7 +30,7 @@ Live generations are limited per UTC day: `DAILY_CAP_PER_VISITOR` per visitor (d
 - **Offline results are not counted.** When the offline mock answers (`offline: true`), both slots are released, because no live model was used. `RATE_LIMIT_COUNT_OFFLINE=1` turns this off for testing. Live failures keep their slot, and so does an `error` line. An empty prompt never reaches a provider and uses no slot.
 - **Privacy.** The visitor key is an HMAC-SHA256 of the client IP with `VISITOR_HASH_SALT` and the day, used only as a store key. The IP and the hash are never logged and never sent. The IP comes from `cf-connecting-ip`, `x-real-ip` or the first `x-forwarded-for` entry, else visitors without one share the bucket `unknown`.
 - **Logging.** One JSON line per request: `{"event":"generate","provider":...,"attempts":...,"success":...,"offline":...,"outcome":"ok"|"failed"|"error"|"visitor-cap"|"global-cap"}`. It has no IP, hash, prompt or key.
-- **Limitation.** The built-in store is in memory. It resets when the process restarts and is not shared between instances, so a deployed host needs a persistent store (the `RateLimitStore` interface in `api/rate-limit.ts`) chosen at deployment.
+- **Limitation.** The built-in store (`createMemoryStore`) is in memory. It resets when the process restarts and is not shared between instances, so a deployed host needs a persistent store (the `RateLimitStore` interface in `api/rate-limit.ts`) chosen at deployment. `api/redis-store.ts` provides one over Upstash Redis's REST API and is used automatically when its connection variables are set (see `.env.example` and `docs/DEPLOY.md`); otherwise the handler falls back to the in-memory store.
 
 ## Response lines
 

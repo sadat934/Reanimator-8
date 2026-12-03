@@ -14,7 +14,8 @@
     "reanimate": "vite build --config tools/reanimate-cli/vite.config.ts --logLevel error && node --env-file-if-exists=.env tools/reanimate-cli/dist/reanimate-cli.mjs",
     "gallery:build": "vite build --config tools/gallery-build/vite.config.ts --logLevel error && node --env-file-if-exists=.env tools/gallery-build/dist/gallery-build.mjs",
     "gallery:generate": "vite build --config tools/gallery-build/vite.config.ts --logLevel error && node --env-file-if-exists=.env tools/gallery-build/dist/gallery-build.mjs --generate",
-    "mcp:build": "vite build --config tools/mcp-chip8/vite.config.ts"
+    "mcp:build": "vite build --config tools/mcp-chip8/vite.config.ts",
+    "vercel-build": "tsc --noEmit && node tools/vercel-build/build.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

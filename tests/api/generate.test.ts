@@ -366,3 +366,12 @@ describe('generate handler: privacy and secrets', () => {
     expect(JSON.parse(lines[0] as string)).toMatchObject({ outcome: 'failed', success: false, provider: null });
   });
 });
+
+describe('default export', () => {
+  it('is a Web-standard fetch handler, the shape Vercel looks for in an /api file', async () => {
+    const mod = (await import('../../api/generate')) as { default: { fetch(request: Request): Promise<Response> } };
+    expect(typeof mod.default.fetch).toBe('function');
+    const response = await mod.default.fetch(new Request(URL_, { method: 'GET' }));
+    expect(response.status).toBe(405); // no provider keys are set in this test run; GET alone is enough to check the shape
+  });
+});

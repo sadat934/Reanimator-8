@@ -368,8 +368,10 @@ async function run(cdp) {
   check('Pause stops the frame counter and sets aria-pressed', (await frames()) === paused1 && (await evalJs("document.querySelector('#pause').getAttribute('aria-pressed')")) === 'true');
   await evalJs("document.querySelector('#pause').click()");
   await evalJs("document.querySelector('#reset').click()");
-  await sleep(300);
-  check('Reset then resume keeps the game running', (await frames()) >= 0 && (await lit()) > 0);
+  // Wait for a lit frame instead of one sample: at 12 instructions per frame a single sample can land
+  // between the game's XOR erase and redraw and read zero lit pixels.
+  const relit = await waitFor("Number(document.querySelector('#screen').dataset.litPixels) > 0", 'lit pixels after reset', 5000);
+  check('Reset then resume keeps the game running', (await frames()) >= 0 && relit);
 
   // 03 generating
   console.log('03 generating');

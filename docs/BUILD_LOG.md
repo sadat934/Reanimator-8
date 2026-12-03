@@ -191,3 +191,17 @@ Dated record of what was built, which Kiro features were used, and what was chan
 - Steering (reanimator, octo-cheatsheet), the build-log hook reminder, agent chat for the code and the debugging of the basket flake.
 **Changed by hand**
 - `src/ui/audio-browser.ts` effects, `audio.ts` `play()`, `player.ts` status/key callbacks and `keymap.ts` `KEYPAD_LAYOUT` were saved from the editor before this entry (see the two entries above). Nothing else by hand.
+## 2026-12-03: Vercel deployment prep
+**What was built**
+- `api/redis-store.ts`: a `RateLimitStore` over Upstash Redis's REST API (plain `fetch`, no SDK), so the daily caps survive cold starts and are shared across serverless instances. `redisStoreFromEnv` accepts `UPSTASH_REDIS_REST_*` or Vercel Marketplace's `KV_REST_API_*` names and returns undefined without them, so local dev keeps the in-memory store. Known limit: increment, check and decrement are separate calls, so two requests in the same instant can overshoot a cap by one.
+- Vercel build: `src/llm/examples.ts` uses Vite `?raw` imports, which Vercel's own `/api` bundler cannot resolve. `tools/vercel-build/build.mjs` (run by `npm run vercel-build`, set in `vercel.json`) builds the page and the function with Vite and writes the Build Output API folder `.vercel/output`: `static/` and `functions/api/generate.func/` (Node 22, response streaming, maxDuration 300 s). `tools/vercel-build/function-entry.ts` bridges Node's req/res through the existing `tools/dev-api/node-adapter.ts`. `.vercel/` is git-ignored.
+- `api/generate.ts` default export is now `{ fetch }` (Web standard) and picks the Redis store from env.
+- `docs/DEPLOY.md` step-by-step guide; `.env.example` and `docs/API.md` updated.
+- `tools/browser-check/check.mjs`: the reset check waits for a lit frame instead of sampling once.
+- Tests: `tests/api/redis-store.test.ts` (fake Upstash endpoint), a default-export shape test in `tests/api/generate.test.ts`.
+- Ran: `npx tsc --noEmit` 0; `npx vitest run` 36 files, 389 passed; `npm run build` 0; `npm run vercel-build` 0; the bundled function served by plain Node answered GET 405 and POST 200 NDJSON with an offline result (no keys set); browser check 41/41 in 2 of 3 runs, the third failed only the Catch basket "E moves right" check (headless timing, still open).
+- Not verified: an actual Vercel deployment. The Build Output layout follows Vercel's docs but has not run on Vercel yet.
+**Kiro features used**
+- Steering (reanimator: Vercel as the host, no secrets in git), agent chat, web fetch of Vercel's docs (function limits, Node runtime, max duration, Build Output API).
+**Changed by hand**
+- Nothing.

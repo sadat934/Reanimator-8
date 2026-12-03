@@ -155,3 +155,6 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Vercel build output and CLI project link (made by npm run vercel-build or the Vercel CLI)
+.vercel/

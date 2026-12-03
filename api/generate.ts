@@ -15,6 +15,7 @@ import { MAX_BODY_BYTES, NDJSON_CONTENT_TYPE, bytesToBase64 } from '../src/share
 import type { GenerateErrorBody, GenerateResultBody, StreamLine } from '../src/shared/api';
 import { clientIpFrom, createMemoryStore, hashVisitor, parseCaps, utcDay } from './rate-limit';
 import type { RateLimitStore } from './rate-limit';
+import { redisStoreFromEnv } from './redis-store';
 
 export interface GenerateLogEntry {
   event: 'generate';
@@ -250,9 +251,17 @@ export function createGenerateHandler(options: GenerateHandlerOptions): Generate
 
 let shared: GenerateHandler | null = null;
 
-/** Default export for hosts that call a plain function. Reads process.env if the runtime has one. */
-export default function handler(request: Request): Promise<Response> {
-  const env = (globalThis as { process?: { env?: Env } }).process?.env ?? {};
-  shared ??= createGenerateHandler({ env });
-  return shared(request);
-}
+/**
+ * Default export in the Web-standard `fetch` shape Vercel's Node.js runtime looks for in an
+ * `/api` file (see "Node.js runtime" in Vercel's docs). Reads process.env if the runtime has one,
+ * and picks a persistent Redis store when Upstash's connection variables are present, else the
+ * in-memory store (fine for local development, not for a multi-instance deployment: see
+ * docs/DEPLOY.md and the limitation note in rate-limit.ts).
+ */
+export default {
+  fetch(request: Request): Promise<Response> {
+    const env = (globalThis as { process?: { env?: Env } }).process?.env ?? {};
+    shared ??= createGenerateHandler({ env, store: redisStoreFromEnv(env) });
+    return shared(request);
+  },
+};
