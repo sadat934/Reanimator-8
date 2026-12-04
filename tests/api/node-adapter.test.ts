@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { describe, expect, it } from 'vitest';
-import { createGenerateHandler } from '../../api/generate';
+import { createGenerateHandler } from '../../server/generate';
 import { MAX_BODY_BYTES } from '../../src/shared/api';
 import type { StreamLine } from '../../src/shared/api';
 import { handleNodeRequest } from '../../tools/dev-api/node-adapter';

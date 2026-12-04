@@ -11,7 +11,7 @@ type Handler = FetchHandler;
 type Middleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => void;
 type HandlerModule = { createGenerateHandler(options: { env: Record<string, string | undefined> }): Handler };
 
-const HANDLER_MODULE = '/api/generate.ts';
+const HANDLER_MODULE = '/server/generate.ts';
 
 function fail(res: ServerResponse): void {
   if (res.headersSent) {

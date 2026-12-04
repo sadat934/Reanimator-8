@@ -1,7 +1,7 @@
 // Tests createRedisStore and redisStoreFromEnv against a fake Upstash REST endpoint (a fake
 // global fetch), so no network and no real Upstash account is needed.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createRedisStore, redisStoreFromEnv } from '../../api/redis-store';
+import { createRedisStore, redisStoreFromEnv } from '../../server/redis-store';
 
 const BASE = 'https://fake-redis.example.com';
 const TOKEN = 'test-token';

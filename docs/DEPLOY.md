@@ -1,7 +1,7 @@
 # Deploying to Vercel
 
 The project ships as a single Vercel project: a static Vite build plus one serverless function
-(`api/generate.ts`). No other host is documented here; see the trade-offs in `docs/BUILD_LOG.md`
+(`server/generate.ts`). No other host is documented here; see the trade-offs in `docs/BUILD_LOG.md`
 for why Vercel was chosen over Cloudflare Workers (CPU-time limits on the free plan) and Netlify
 Functions (request timeouts shorter than a full reanimate loop can need).
 
@@ -18,6 +18,12 @@ Functions (request timeouts shorter than a full reanimate loop can need).
    the page under `static/`, and `functions/api/generate.func/` (one bundled file, Node 22,
    response streaming on, `maxDuration` 300 s, the Hobby maximum). You can run the same build
    locally with `npm run vercel-build`.
+
+   The server code lives in `server/`, not in a root `api/` folder, on purpose. Vercel turns
+   every file in a root `api/` folder into its own function with its own bundler, even when the
+   build writes `.vercel/output` itself. Those functions replaced ours and crashed on the `?raw`
+   import (the first deploy answered every `/api/*` path with `FUNCTION_INVOCATION_FAILED`).
+   Do not add a root `api/` folder.
 
 ## 2. Set environment variables
 
@@ -37,14 +43,14 @@ Leave `DEV_API_DELAY_MS` and `RATE_LIMIT_COUNT_OFFLINE` unset; they are local te
 
 ## 3. Add a persistent rate-limit store
 
-`api/rate-limit.ts`'s in-memory store resets on every cold start and is not shared between
-instances, so a deployed host needs the Redis-backed store in `api/redis-store.ts` instead:
+`server/rate-limit.ts`'s in-memory store resets on every cold start and is not shared between
+instances, so a deployed host needs the Redis-backed store in `server/redis-store.ts` instead:
 
 1. In the Vercel project, open **Storage → Marketplace Database Providers** (or **Marketplace** on
    older dashboards) and add **Upstash** (Redis, free tier is enough for this project's caps).
 2. Connect it to this project. Vercel sets `KV_REST_API_URL` and `KV_REST_API_TOKEN` for you (or
    `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`, if you create the Upstash database
-   directly and link it by hand). `api/generate.ts` picks either naming up automatically.
+   directly and link it by hand). `server/generate.ts` picks either naming up automatically.
 3. Without this step, the app still deploys and works, but each serverless instance counts live
    generations on its own and forgets on a cold start, so the daily caps are only approximate.
 
@@ -59,12 +65,12 @@ instances, so a deployed host needs the Redis-backed store in `api/redis-store.t
    - One live generation completes and shows a result (labeled honestly: a real model reply, or
      the offline stand-in if every provider failed or had no key).
    - After `DAILY_CAP_PER_VISITOR` generations, the cap message appears and points to the gallery.
-3. Keep `npm run dev` for local work; it mounts the same `api/generate.ts` handler through
+3. Keep `npm run dev` for local work; it mounts the same `server/generate.ts` handler through
    `tools/dev-api/vite-plugin.ts`, so local and deployed behavior match except for the store.
 
 ## Notes
 
-- No provider key is ever sent to the browser. `api/generate.ts` reads `process.env` only inside
+- No provider key is ever sent to the browser. `server/generate.ts` reads `process.env` only inside
   the serverless function, and every outgoing line is scrubbed of any configured key.
 - Redeploying from a new push rebuilds automatically if the project's Git integration is left on
   (the default). A push to `main` triggers a new deployment.

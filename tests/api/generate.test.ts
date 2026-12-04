@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createGenerateHandler } from '../../api/generate';
-import type { GenerateHandlerOptions } from '../../api/generate';
-import { createMemoryStore, hashVisitor, utcDay } from '../../api/rate-limit';
-import type { RateLimitStore } from '../../api/rate-limit';
+import { createGenerateHandler } from '../../server/generate';
+import type { GenerateHandlerOptions } from '../../server/generate';
+import { createMemoryStore, hashVisitor, utcDay } from '../../server/rate-limit';
+import type { RateLimitStore } from '../../server/rate-limit';
 import { runHeadless } from '../../src/harness/headless';
 import { GHOST_RESTING_MESSAGE } from '../../src/llm';
 import { MOCK_SOURCE } from '../../src/llm/mock';
@@ -369,7 +369,7 @@ describe('generate handler: privacy and secrets', () => {
 
 describe('default export', () => {
   it('is a Web-standard fetch handler, the shape Vercel looks for in an /api file', async () => {
-    const mod = (await import('../../api/generate')) as { default: { fetch(request: Request): Promise<Response> } };
+    const mod = (await import('../../server/generate')) as { default: { fetch(request: Request): Promise<Response> } };
     expect(typeof mod.default.fetch).toBe('function');
     const response = await mod.default.fetch(new Request(URL_, { method: 'GET' }));
     expect(response.status).toBe(405); // no provider keys are set in this test run; GET alone is enough to check the shape

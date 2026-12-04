@@ -205,3 +205,12 @@ Dated record of what was built, which Kiro features were used, and what was chan
 - Steering (reanimator: Vercel as the host, no secrets in git), agent chat, web fetch of Vercel's docs (function limits, Node runtime, max duration, Build Output API).
 **Changed by hand**
 - Nothing.
+## 2026-12-04: fix FUNCTION_INVOCATION_FAILED on the first Vercel deploy
+**What was built**
+- The first deployment (reanimator-8.vercel.app) answered every `/api/*` path, including `/api/rate-limit` and `/api/redis-store`, with HTTP 500 `FUNCTION_INVOCATION_FAILED`. Vercel had turned each file in the root `api/` folder into its own function with its own bundler, which cannot resolve the `?raw` example imports, and those functions took over from the one in `.vercel/output`.
+- Moved `api/generate.ts`, `api/rate-limit.ts`, `api/redis-store.ts` to `server/` (no root `api/` folder any more). Updated imports, the dev plugin, tsconfig and docs; `docs/DEPLOY.md` explains why.
+- Ran: `npx tsc --noEmit` 0; `npx vitest run` 36 files, 389 passed; `npm run vercel-build` 0; bundled function served by plain Node answered POST 200 with a result. Not yet verified on Vercel; the next deployment will show it.
+**Kiro features used**
+- Agent chat, curl against the live URL (read `X-Vercel-Error`), web search of Vercel's docs.
+**Changed by hand**
+- Environment variables were added in the Vercel dashboard by the user. Nothing in the repo by hand.

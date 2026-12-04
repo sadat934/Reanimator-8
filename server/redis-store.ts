@@ -1,5 +1,5 @@
 // Persistent rate-limit store over Upstash Redis's REST API. SERVER-SIDE ONLY. Plain fetch, no
-// SDK dependency and no node: imports, so it stays portable like the rest of api/*.ts.
+// SDK dependency and no node: imports, so it stays portable like the rest of server/*.ts.
 //
 // Used in place of createMemoryStore (rate-limit.ts) on a serverless host, where each instance
 // would otherwise keep its own counts that reset on every cold start. Upstash's free tier is

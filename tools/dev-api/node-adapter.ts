@@ -1,4 +1,4 @@
-// Bridges Node's http objects to the portable fetch-style handler in api/generate.ts.
+// Bridges Node's http objects to the portable fetch-style handler in server/generate.ts.
 // Local use only (Vite dev and preview servers). SERVER-SIDE ONLY.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { MAX_BODY_BYTES } from '../../src/shared/api.ts';

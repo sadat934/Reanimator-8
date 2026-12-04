@@ -6,8 +6,8 @@
 // turns those into a standard Request, runs the same handler as local dev, and streams the
 // NDJSON Response back. Keys and the Redis store come from process.env inside the function only.
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createGenerateHandler } from '../../api/generate';
-import { redisStoreFromEnv } from '../../api/redis-store';
+import { createGenerateHandler } from '../../server/generate';
+import { redisStoreFromEnv } from '../../server/redis-store';
 import { handleNodeRequest } from '../dev-api/node-adapter';
 import type { FetchHandler } from '../dev-api/node-adapter';
 

@@ -5,7 +5,7 @@ Status: **done** (evidence given), **needs-user** (only the owner can do it), **
 
 | Item | Status | Evidence or next step |
 |---|---|---|
-| Live URL works for a first-time visitor with no login | later-deployment | Nothing is hosted yet. The app runs locally with `npm run dev`. `api/generate.ts` is portable and ready to wrap on a host. |
+| Live URL works for a first-time visitor with no login | later-deployment | Nothing is hosted yet. The app runs locally with `npm run dev`. `server/generate.ts` is portable and ready to wrap on a host. |
 | Gallery works with zero API calls | done | Nine entries in `gallery/*.json` load in the browser with no request. `tools/browser-check/check.mjs` plays one with empty keys. |
 | Live generation works, with rate limits and graceful failure | partly done | Rate limits, 429 messages and the offline stand-in are tested (`tests/api/`) and shown by `tools/cap-demo/run-demo.mjs`. Generation with real Gemini, Mistral or Groq keys has not been run: needs-user (add keys to `.env`). A hosted deployment needs a persistent store: later-deployment. |
 | ROM download runs correctly in an independent CHIP-8 emulator | needs-user | The download produces a `.ch8` file. Nobody has tried it in another emulator yet. |

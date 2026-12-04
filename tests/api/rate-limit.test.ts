@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clientIpFrom, createMemoryStore, hashVisitor, parseCaps, utcDay } from '../../api/rate-limit';
+import { clientIpFrom, createMemoryStore, hashVisitor, parseCaps, utcDay } from '../../server/rate-limit';
 
 describe('createMemoryStore', () => {
   it('reserves up to the limit, then refuses', async () => {

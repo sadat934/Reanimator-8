@@ -8,7 +8,7 @@ cp .env.example .env     # optional: add provider keys. Without keys an offline 
 npm run dev
 ```
 Open the printed address. Pick a game from the gallery, or type a sentence and press Reanimate.
-- Keys stay on the server side of the dev server. A Vite plugin serves `POST /api/generate` from `api/generate.ts` (see `docs/API.md`). The browser never sees them.
+- Keys stay on the server side of the dev server. A Vite plugin serves `POST /api/generate` from `server/generate.ts` (see `docs/API.md`). The browser never sees them.
 - Labels tell the truth: "pre-generated" (gallery), "generated just now" (a live model) and "offline stand-in, not generated just now" (no key or all providers failed). The nine gallery entries are hand-written examples and say so ("hand-written example"). A game only gets "pre-generated" after `npm run gallery:generate` runs with real keys.
 - Sound starts muted. Click the Sound button to hear the buzzer.
 - `?renderer=css` forces the CSS fallback instead of the WebGL shader.
